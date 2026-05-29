@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WorkTracker.jsx - Premium Build</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ambient background glow setup */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 50% 15%, #192239 0%, #0b0f19 75%);
+            z-index: -1;
+        }
+
+        /* Accurate card UI aesthetics from original screenshots */
+        .app-card {
+            background-color: #151a2f;
+            border: 1px solid #1f2745;
+        }
+
+        /* Active highlight styling for spend category items */
+        .category-selected {
+            background-color: #5d5fef !important;
+            color: #ffffff !important;
+            border-color: #7b7df3 !important;
+        }
+
+        /* Input field formatting */
+        .custom-input {
+            background-color: #0e1222;
+            border: 1px solid #20294a;
+            border-radius: 12px;
+            color: white;
+            padding: 14px;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+        .custom-input:focus {
+            border-color: #5d5fef;
+            outline: none;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+        }
+
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="text-slate-200 antialiased pt-24 pb-28">
+
+    <header class="fixed top-0 left-0 right-0 bg-[#0b0f19]/75 backdrop-blur-md border-b border-[#1f2745]/50 z-50 transition-all duration-200">
+        <div class="max-w-md mx-auto flex items-center justify-between py-3.5 px-5">
+            <div>
+                <div class="text-[9px] tracking-widest font-black text-slate-500 uppercase">Worker</div>
+                <h1 class="text-xl font-bold tracking-tight text-white" id="appWorkerName">Sarada</h1>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-[#151a2f] border border-[#20294a] flex items-center justify-center shadow-inner">
+                <span class="text-lg">👷‍♂️</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-md mx-auto px-4">
+        
+        <div id="page-home" class="app-page space-y-4">
+            <div class="app-card p-5 rounded-2xl relative overflow-hidden shadow-lg bg-gradient-to-br from-[#151a2f] to-[#111627]">
+                <div class="text-[10px] tracking-wider font-extrabold text-indigo-400 uppercase">Total Earned — Session</div>
+                <div class="text-5xl font-black mt-2 text-emerald-400 tracking-tight" id="stat-totalEarned">₹0</div>
+                
+                <div class="flex items-center justify-between mt-4 pt-3 border-t border-[#1f2745]/60 text-xs">
+                    <div class="text-slate-400 font-medium" id="stat-bagFormula">0 bags × ₹90 = ₹0</div>
+                    <div class="text-slate-500 font-medium bg-[#0e1222] px-2.5 py-1 rounded-md border border-[#1f2745]/40" id="stat-sinceDate">Since Fri, May 29</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="app-card p-4 rounded-xl">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">After Spending</div>
+                    <div class="text-2xl font-bold mt-1 text-[#5d5fef]" id="stat-afterSpending">₹0</div>
+                </div>
+                <div class="app-card p-4 rounded-xl">
+                    <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Total Spent</div>
+                    <div class="text-2xl font-bold mt-1 text-rose-500" id="stat-totalSpent">₹0</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="app-card p-3 rounded-xl text-center">
+                    <div class="text-xl font-bold text-cyan-400" id="stat-daysWorked">0</div>
+                    <div class="text-[10px] font-bold text-slate-400 mt-1 uppercase">Days Worked</div>
+                </div>
+                <div class="app-card p-3 rounded-xl text-center">
+                    <div class="text-xl font-bold text-amber-400" id="stat-dayShifts">0</div>
+                    <div class="text-[10px] font-bold text-slate-400 mt-1 uppercase">Day Shifts</div>
+                </div>
+                <div class="app-card p-3 rounded-xl text-center">
+                    <div class="text-xl font-bold text-indigo-400" id="stat-nightShifts">0</div>
+                    <div class="text-[10px] font-bold text-slate-400 mt-1 uppercase">Night Shifts</div>
+                </div>
+            </div>
+
+            <div class="pt-1">
+                <h3 class="text-xs font-black text-slate-500 uppercase tracking-wider mb-2.5 pl-1">Recent Shifts</h3>
+                <div id="home-activity-container" class="space-y-2"></div>
+            </div>
+
+            <button onclick="resetSalaryPeriod()" class="w-full py-4 bg-[#151a2f] border border-[#20294a] hover:bg-[#1a213b] rounded-xl font-bold text-sm text-amber-400 flex items-center justify-center space-x-2 active:scale-[0.99] transition-transform mt-4 shadow-md">
+                <span>💰</span> <span>Receive Salary & Reset</span>
+            </button>
+        </div>
+
+        <div id="page-shift" class="app-page space-y-4 hidden">
+            <div class="app-card p-5 rounded-2xl space-y-4">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Date Selection</label>
+                    <input type="date" id="shift-date-input" class="custom-input">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Shift Type</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="shift-day-btn" onclick="setShiftType('Day')" class="py-3 rounded-xl font-bold text-sm bg-amber-500 text-slate-950 flex items-center justify-center space-x-1">
+                            <span>☀️</span> <span>Day Shift</span>
+                        </button>
+                        <button id="shift-night-btn" onclick="setShiftType('Night')" class="py-3 rounded-xl font-bold text-sm bg-[#0e1222] text-slate-400 border border-[#20294a] flex items-center justify-center space-x-1">
+                            <span>🌙</span> <span>Night Shift</span>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Number of Bags (₹90 each)</label>
+                    <input type="number" id="shift-bags-input" placeholder="e.g. 45" class="custom-input">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Note (Optional)</label>
+                    <input type="text" id="shift-note-input" placeholder="Any notes..." class="custom-input">
+                </div>
+                <button onclick="submitShift()" class="w-full py-4 rounded-xl bg-[#5d5fef] font-bold text-white text-sm active:scale-[0.99] transition-transform">
+                    ✓ Log Shift
+                </button>
+            </div>
+        </div>
+
+        <div id="page-spend" class="app-page space-y-4 hidden">
+            <div class="app-card p-5 rounded-2xl space-y-4">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Date Selection</label>
+                    <input type="date" id="spend-date-input" class="custom-input">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Category</label>
+                    <div class="grid grid-cols-4 gap-2 text-center text-[11px]">
+                        <div id="cat-Food" onclick="setCategory('Food')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300 category-selected">
+                            <div class="text-lg mb-1">🍔</div><div class="font-medium">Food</div>
+                        </div>
+                        <div id="cat-Rent" onclick="setCategory('Rent')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">🏠</div><div class="font-medium">Rent</div>
+                        </div>
+                        <div id="cat-Bills" onclick="setCategory('Bills')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">⚡</div><div class="font-medium">Bills</div>
+                        </div>
+                        <div id="cat-Transport" onclick="setCategory('Transport')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">🚗</div><div class="font-medium">Transport</div>
+                        </div>
+                        <div id="cat-Clothes" onclick="setCategory('Clothes')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">👕</div><div class="font-medium">Clothes</div>
+                        </div>
+                        <div id="cat-Health" onclick="setCategory('Health')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">💊</div><div class="font-medium">Health</div>
+                        </div>
+                        <div id="cat-Phone" onclick="setCategory('Phone')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">📱</div><div class="font-medium">Phone</div>
+                        </div>
+                        <div id="cat-Fun" onclick="setCategory('Fun')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">🎮</div><div class="font-medium">Fun</div>
+                        </div>
+                        <div id="cat-Family" onclick="setCategory('Family')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">👨‍👩‍👦</div><div class="font-medium">Family</div>
+                        </div>
+                        <div id="cat-Savings" onclick="setCategory('Savings')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">💰</div><div class="font-medium">Savings</div>
+                        </div>
+                        <div id="cat-Tools" onclick="setCategory('Tools')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">🔧</div><div class="font-medium">Tools</div>
+                        </div>
+                        <div id="cat-Other" onclick="setCategory('Other')" class="cat-card p-2.5 rounded-xl bg-[#0e1222] border border-[#20294a] cursor-pointer text-slate-300">
+                            <div class="text-lg mb-1">📦</div><div class="font-medium">Other</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Amount</label>
+                    <input type="number" id="spend-amount-input" placeholder="e.g. 500" class="custom-input">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-400 block mb-2 uppercase tracking-wide">Note (Optional)</label>
+                    <input type="text" id="spend-note-input" placeholder="What did you buy?" class="custom-input">
+                </div>
+                <button onclick="submitExpense()" class="w-full py-4 rounded-xl bg-rose-600 font-bold text-white text-sm active:scale-[0.99] transition-transform">
+                    – Log Spending
+                </button>
+            </div>
+        </div>
+
+        <div id="page-history" class="app-page space-y-4 hidden">
+            <h2 class="text-xl font-bold text-white pl-1">History</h2>
+            <div class="app-card p-1 rounded-xl grid grid-cols-2 text-center text-xs font-bold">
+                <button id="hist-tab-shifts" onclick="toggleHistoryView('shifts')" class="py-2.5 rounded-lg bg-[#5d5fef] text-white">⛏️ Shifts</button>
+                <button id="hist-tab-spendings" onclick="toggleHistoryView('spendings')" class="py-2.5 rounded-lg text-slate-400">💸 Spendings</button>
+            </div>
+            <div id="history-feed" class="space-y-2"></div>
+        </div>
+
+        <div id="page-archive" class="app-page space-y-4 hidden">
+            <div class="space-y-1 pl-1">
+                <h2 class="text-xl font-bold text-white">Past Sessions</h2>
+                <p class="text-xs text-slate-500">Each session = one salary period</p>
+            </div>
+            <div id="archive-feed" class="space-y-3"></div>
+        </div>
+
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-[#0b0f19]/90 border-t border-[#1f2745] backdrop-blur-md py-2.5 px-4 z-40">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center flex-1 space-y-1 text-[#5d5fef]">
+                <span class="text-lg">🏠</span><span class="text-[10px] font-bold">Home</span>
+            </button>
+            <button onclick="switchTab('shift')" id="nav-shift" class="flex flex-col items-center flex-1 space-y-1 text-slate-500">
+                <span class="text-lg">⛏️</span><span class="text-[10px] font-bold">Shift</span>
+            </button>
+            <button onclick="switchTab('spend')" id="nav-spend" class="flex flex-col items-center flex-1 space-y-1 text-slate-500">
+                <span class="text-lg">💸</span><span class="text-[10px] font-bold">Spend</span>
+            </button>
+            <button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center flex-1 space-y-1 text-slate-500">
+                <span class="text-lg">📋</span><span class="text-[10px] font-bold">History</span>
+            </button>
+            <button onclick="switchTab('archive')" id="nav-archive" class="flex flex-col items-center flex-1 space-y-1 text-slate-500">
+                <span class="text-lg">📁</span><span class="text-[10px] font-bold">Archive</span>
+            </button>
+        </div>
+    </nav>
+
+    <div id="greetingOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-5">
+        <div class="app-card p-6 rounded-3xl w-full max-w-xs text-center space-y-5 shadow-2xl">
+            <div class="w-16 h-16 bg-[#1f2745] rounded-full mx-auto flex items-center justify-center border border-[#2b355e]">
+                <span class="text-3xl">👷‍♂️</span>
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-xl font-bold text-white">Welcome!</h2>
+                <p class="text-xs text-slate-400">Enter your name to start tracking</p>
+            </div>
+            <input type="text" id="workerNameInput" value="Sarada" placeholder="Your name..." class="custom-input text-center font-semibold">
+            <button onclick="authorizeUserProfile()" class="w-full py-3.5 rounded-xl bg-[#5d5fef] text-white font-bold text-sm active:scale active:scale-95 transition-transform">
+                Get Started ✓
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSession = {
+            bags: 0,
+            earnings: 0,
+            spent: 0,
+            daysWorked: 0,
+            dayShifts: 0,
+            nightShifts: 0,
+            sinceDate: 'Fri, May 29'
+        };
+
+        let allShiftsLog = [];
+        let allSpendingsLog = [];
+        let savedSessionsArchive = [];
+
+        let currentSelectedShift = 'Day';
+        let currentSelectedCategory = 'Food';
+        let currentHistorySubTab = 'shifts';
+
+        window.addEventListener('load', () => {
+            const todayStr = new Date().toISOString().substring(0, 10);
+            document.getElementById('spend-date-input').value = todayStr;
+            document.getElementById('shift-date-input').value = todayStr; // Automatically populates Today's date
+
+            const profile = localStorage.getItem('wt_profile_name');
+            if(profile) {
+                document.getElementById('appWorkerName').textContent = profile;
+                document.getElementById('greetingOverlay').style.display = 'none';
+            }
+
+            if(localStorage.getItem('wt_current_session')) {
+                currentSession = JSON.parse(localStorage.getItem('wt_current_session'));
+            } else {
+                const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const now = new Date();
+                currentSession.sinceDate = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+            }
+
+            if(localStorage.getItem('wt_all_shifts')) allShiftsLog = JSON.parse(localStorage.getItem('wt_all_shifts'));
+            if(localStorage.getItem('wt_all_spendings')) allSpendingsLog = JSON.parse(localStorage.getItem('wt_all_spendings'));
+            if(localStorage.getItem('wt_session_archive')) savedSessionsArchive = JSON.parse(localStorage.getItem('wt_session_archive'));
+
+            updateGlobalAppUI();
+        });
+
+        function authorizeUserProfile() {
+            const val = document.getElementById('workerNameInput').value.trim();
+            if(val !== "") {
+                localStorage.setItem('wt_profile_name', val);
+                document.getElementById('appWorkerName').textContent = val;
+                document.getElementById('greetingOverlay').style.display = 'none';
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.app-page').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`page-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('nav b').forEach(b => {
+                b.classList.remove('text-[#5d5fef]');
+                b.classList.add('text-slate-500');
+            });
+            
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('text-[#5d5fef]');
+                btn.classList.add('text-slate-500');
+            });
+            document.getElementById(`nav-${tabId}`).classList.remove('text-slate-500');
+            document.getElementById(`nav-${tabId}`).classList.add('text-[#5d5fef]');
+        }
+
+        function setShiftType(type) {
+            currentSelectedShift = type;
+            const dayBtn = document.getElementById('shift-day-btn');
+            const nightBtn = document.getElementById('shift-night-btn');
+            if(type === 'Day') {
+                dayBtn.className = "py-3 rounded-xl font-bold text-sm bg-amber-500 text-slate-950 flex items-center justify-center space-x-1";
+                nightBtn.className = "py-3 rounded-xl font-bold text-sm bg-[#0e1222] text-slate-400 border border-[#20294a] flex items-center justify-center space-x-1";
+            } else {
+                nightBtn.className = "py-3 rounded-xl font-bold text-sm bg-indigo-600 text-white flex items-center justify-center space-x-1";
+                dayBtn.className = "py-3 rounded-xl font-bold text-sm bg-[#0e1222] text-slate-400 border border-[#20294a] flex items-center justify-center space-x-1";
+            }
+        }
+
+        function setCategory(cat) {
+            currentSelectedCategory = cat;
+            document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('category-selected'));
+            document.getElementById(`cat-${cat}`).classList.add('category-selected');
+        }
+
+        function toggleHistoryView(subTab) {
+            currentHistorySubTab = subTab;
+            const shiftsBtn = document.getElementById('hist-tab-shifts');
+            const spendBtn = document.getElementById('hist-tab-spendings');
+
+            if(subTab === 'shifts') {
+                shiftsBtn.className = "py-2.5 rounded-lg bg-[#5d5fef] text-white";
+                spendBtn.className = "py-2.5 rounded-lg text-slate-400";
+            } else {
+                spendBtn.className = "py-2.5 rounded-lg bg-[#5d5fef] text-white";
+                shiftsBtn.className = "py-2.5 rounded-lg text-slate-400";
+            }
+            renderHistoryFeed();
+        }
+
+        function submitShift() {
+            const bags = parseInt(document.getElementById('shift-bags-input').value);
+            const note = document.getElementById('shift-note-input').value.trim();
+            const rawDate = document.getElementById('shift-date-input').value;
+            
+            // Format selected date layout to regular dd/mm/yyyy structure
+            let formattedDate = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+            if(rawDate) {
+                const parts = rawDate.split('-');
+                if(parts.length === 3) formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+
+            if(!bags || bags <= 0) return alert("Please type a valid bag count");
+
+            const payout = bags * 90;
+            currentSession.bags += bags;
+            currentSession.earnings += payout;
+            currentSession.daysWorked += 1;
+            
+            if(currentSelectedShift === 'Day') currentSession.dayShifts += 1;
+            else currentSession.nightShifts += 1;
+
+            allShiftsLog.unshift({
+                label: `${currentSelectedShift} Shift`,
+                bags: bags,
+                amount: payout,
+                date: formattedDate,
+                note: note
+            });
+
+            syncCacheData();
+            document.getElementById('shift-bags-input').value = '';
+            document.getElementById('shift-note-input').value = '';
+            // Soft reset back to today's date placeholder
+            document.getElementById('shift-date-input').value = new Date().toISOString().substring(0, 10);
+            switchTab('home');
+        }
+
+        function submitExpense() {
+            const amt = parseFloat(document.getElementById('spend-amount-input').value);
+            const note = document.getElementById('spend-note-input').value.trim();
+            const rawDate = document.getElementById('spend-date-input').value;
+            
+            let formattedDate = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' });
+            if(rawDate) {
+                const parts = rawDate.split('-');
+                if(parts.length === 3) formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+
+            if(!amt || amt <= 0) return alert("Please provide an expense value");
+
+            currentSession.spent += amt;
+
+            const icons = { Food:'🍔', Rent:'🏠', Bills:'⚡', Transport:'🚗', Clothes:'👕', Health:'💊', Phone:'📱', Fun:'🎮', Family:'👨‍👩‍👦', Savings:'💰', Tools:'🔧', Other:'📦' };
+
+            allSpendingsLog.unshift({
+                category: currentSelectedCategory,
+                icon: icons[currentSelectedCategory] || '📦',
+                amount: amt,
+                date: formattedDate,
+                note: note
+            });
+
+            syncCacheData();
+            document.getElementById('spend-amount-input').value = '';
+            document.getElementById('spend-note-input').value = '';
+            switchTab('home');
+        }
+
+        function resetSalaryPeriod() {
+            if(currentSession.earnings === 0 && currentSession.spent === 0) {
+                return alert("No active parameters available to wipe yet!");
+            }
+
+            if(confirm("Complete active tracking sequence? This shifts current stats to your Archive tab and resets dashboard inputs without purging historical lists.")) {
+                const timestamp = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit' });
+                
+                savedSessionsArchive.unshift({
+                    title: `Session Summary (${timestamp})`,
+                    earned: currentSession.earnings,
+                    spent: currentSession.spent,
+                    net: currentSession.earnings - currentSession.spent,
+                    days: currentSession.daysWorked,
+                    since: currentSession.sinceDate
+                });
+
+                const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const now = new Date();
+                
+                currentSession = { 
+                    bags: 0, 
+                    earnings: 0, 
+                    spent: 0, 
+                    daysWorked: 0, 
+                    dayShifts: 0, 
+                    nightShifts: 0,
+                    sinceDate: `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`
+                };
+                
+                syncCacheData();
+                switchTab('archive');
+            }
+        }
+
+        function syncCacheData() {
+            localStorage.setItem('wt_current_session', JSON.stringify(currentSession));
+            localStorage.setItem('wt_all_shifts', JSON.stringify(allShiftsLog));
+            localStorage.setItem('wt_all_spendings', JSON.stringify(allSpendingsLog));
+            localStorage.setItem('wt_session_archive', JSON.stringify(savedSessionsArchive));
+            updateGlobalAppUI();
+        }
+
+        function updateGlobalAppUI() {
+            document.getElementById('stat-totalEarned').textContent = `₹${currentSession.earnings}`;
+            document.getElementById('stat-bagFormula').textContent = `${currentSession.bags} bags × ₹90 = ₹${currentSession.earnings}`;
+            document.getElementById('stat-sinceDate').textContent = `Since ${currentSession.sinceDate}`;
+
+            document.getElementById('stat-totalSpent').textContent = `₹${currentSession.spent}`;
+            document.getElementById('stat-afterSpending').textContent = `₹${currentSession.earnings - currentSession.spent}`;
+            document.getElementById('stat-daysWorked').textContent = currentSession.daysWorked;
+            document.getElementById('stat-dayShifts').textContent = currentSession.dayShifts;
+            document.getElementById('stat-nightShifts').textContent = currentSession.nightShifts;
+
+            const homeFeed = document.getElementById('home-activity-container');
+            homeFeed.innerHTML = '';
+            
+            if(allShiftsLog.length === 0 && allSpendingsLog.length === 0) {
+                homeFeed.innerHTML = `
+                    <div class="app-card p-8 rounded-2xl text-center border border-dashed border-[#1f2745]">
+                        <div class="text-3xl mb-2">⛏️</div>
+                        <h3 class="text-xs font-bold text-slate-400">No entries recorded yet.</h3>
+                    </div>`;
+            } else {
+                const joinedLogs = [
+                    ...allShiftsLog.map(s => ({...s, displayType:'shift'})),
+                    ...allSpendingsLog.map(x => ({...x, displayType:'spend'}))
+                ].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 3);
+
+                joinedLogs.forEach(item => {
+                    let logHtml = '';
+                    if(item.displayType === 'shift') {
+                        logHtml = `
+                            <div class="app-card p-3.5 rounded-xl flex items-center justify-between text-xs">
+                                <div>
+                                    <div class="font-bold text-white">${item.label} (${item.bags} Bags)</div>
+                                    <div class="text-[10px] text-slate-500 mt-0.5">${item.date} ${item.note ? `• ${item.note}` : ''}</div>
+                                </div>
+                                <div class="font-bold text-cyan-400">+₹${item.amount}</div>
+                            </div>`;
+                    } else {
+                        logHtml = `
+                            <div class="app-card p-3.5 rounded-xl flex items-center justify-between text-xs">
+                                <div>
+                                    <div class="font-bold text-white">${item.icon} ${item.category}</div>
+                                    <div class="text-[10px] text-slate-500 mt-0.5">${item.date} ${item.note ? `• ${item.note}` : ''}</div>
+                                </div>
+                                <div class="font-bold text-rose-400">-₹${item.amount}</div>
+                            </div>`;
+                    }
+                    homeFeed.insertAdjacentHTML('beforeend', logHtml);
+                });
+            }
+
+            renderHistoryFeed();
+            renderArchiveFeed();
+        }
+
+        function renderHistoryFeed() {
+            const feed = document.getElementById('history-feed');
+            feed.innerHTML = '';
+
+            if(currentHistorySubTab === 'shifts') {
+                if(allShiftsLog.length === 0) {
+                    feed.innerHTML = `<div class="app-card p-6 rounded-xl text-center text-xs text-slate-500">No shifts logged.</div>`;
+                    return;
+                }
+                allShiftsLog.forEach(s => {
+                    feed.insertAdjacentHTML('beforeend', `
+                        <div class="app-card p-3.5 rounded-xl flex items-center justify-between text-xs">
+                            <div>
+                                <div class="font-bold text-white">${s.label} (${s.bags} Bags)</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">${s.date} ${s.note ? `• <i>${s.note}</i>` : ''}</div>
+                            </div>
+                            <div class="font-bold text-cyan-400">+₹${s.amount}</div>
+                        </div>`);
+                });
+            } else {
+                if(allSpendingsLog.length === 0) {
+                    feed.innerHTML = `<div class="app-card p-6 rounded-xl text-center text-xs text-slate-500">No expenses recorded.</div>`;
+                    return;
+                }
+                allSpendingsLog.forEach(x => {
+                    feed.insertAdjacentHTML('beforeend', `
+                        <div class="app-card p-3.5 rounded-xl flex items-center justify-between text-xs">
+                            <div>
+                                <div class="font-bold text-white">${x.icon} ${x.category}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">${x.date} ${x.note ? `• <i>${x.note}</i>` : ''}</div>
+                            </div>
+                            <div class="font-bold text-rose-500">-₹${x.amount}</div>
+                        </div>`);
+                });
+            }
+        }
+
+        function renderArchiveFeed() {
+            const feed = document.getElementById('archive-feed');
+            feed.innerHTML = '';
+
+            if(savedSessionsArchive.length === 0) {
+                feed.innerHTML = `
+                    <div class="app-card p-8 rounded-2xl text-center border border-dashed border-[#1f2745]">
+                        <div class="text-3xl mb-2 text-slate-600">📁</div>
+                        <h3 class="text-xs font-bold text-slate-400">No history archive batches found.</h3>
+                    </div>`;
+                return;
+            }
+
+            savedSessionsArchive.forEach(item => {
+                feed.insertAdjacentHTML('beforeend', `
+                    <div class="app-card p-4 rounded-xl space-y-2 text-xs">
+                        <div class="flex items-center justify-between font-bold border-b border-[#1f2745] pb-2">
+                            <span class="text-slate-200 text-sm">${item.title}</span>
+                            <span class="text-slate-400 text-[11px]">Started: ${item.since || 'N/A'}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1 pt-1 text-[11px]">
+                            <div>
+                                <div class="text-slate-500 font-medium">Gross Earned</div>
+                                <div class="text-emerald-400 font-bold mt-0.5">₹${item.earned}</div>
+                            </div>
+                            <div>
+                                <div class="text-slate-500 font-medium">Expenses</div>
+                                <div class="text-rose-400 font-bold mt-0.5">₹${item.spent}</div>
+                            </div>
+                            <div>
+                                <div class="text-slate-500 font-medium">Net Retained</div>
+                                <div class="text-indigo-400 font-bold mt-0.5">₹${item.net}</div>
+                            </div>
+                        </div>
+                    </div>`);
+            });
+        }
+    </script>
+</body>
+</html>
